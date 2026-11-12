@@ -1,0 +1,421 @@
+/* ============================================================
+   GLOBAL STYLES
+   --accent:   change this one color to re-theme the whole site.
+   --bg, --text: adjust for light/dark preference.
+   ============================================================ */
+:root {
+  --accent:      #38e1c6;   /* teal accent — edit to re-theme */
+  --accent-dark: #2bb3a1;
+  --accent-soft: rgba(56, 225, 198, 0.14);
+  --bg:          #0c0e13;   /* dark background */
+  --bg-soft:     #141821;
+  --bg-elev:     #1a1f2a;
+  --text:        #e7ecf3;   /* readable light text */
+  --text-muted:  #9aa3b2;
+  --border:      #232836;
+  --border-soft: #1c212c;
+  --max-width:   10200px;
+  --radius:      16px;
+  --focus:       #ffffff;
+  --shadow:      0 20px 60px -12px rgba(0, 0, 0, 0.55);
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.65;
+  font-size: 17px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Subtle vertical vignette behind the content */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(56, 225, 198, 0.06), transparent 60%),
+    linear-gradient(180deg, var(--bg) 0%, #090b10 100%);
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { color: var(--accent-dark); }
+
+/* Accessible focus ring for keyboard users */
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--max-width);
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+
+main {
+  width: 100%;
+  max-width: var(--max-width);
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+
+/* ============================================================
+   HEADER / NAV
+   ============================================================ */
+.site-header {
+  position: sticky;
+  top: 0;
+  background-color: color-mix(in srgb, var(--bg) 88%, white);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-soft);
+  z-index: 100;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: var(--max-width);
+  margin-inline: auto;
+  padding-block: 15px;
+  padding-inline: 24px;
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 1.3rem;
+  color: var(--text);
+  letter-spacing: 0.3px;
+}
+.brand span { color: var(--accent); }
+
+.nav-list {
+  list-style: none;
+  display: flex;
+  gap: 26px;
+  margin: 0;
+  padding: 0;
+}
+.nav-list a {
+  color: var(--text-muted);
+  font-weight: 500;
+  padding: 6px 2px;
+  position: relative;
+  transition: color 0.2s ease;
+}
+.nav-list a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -6px;
+  height: 2px;
+  width: 0;
+  background-color: var(--accent);
+  transition: width 0.25s ease;
+}
+.nav-list a:hover,
+.nav-list a:focus-visible { color: var(--accent); }
+.nav-list a:hover::after,
+.nav-list a:focus-visible::after { width: 100%; }
+
+/* Mobile menu button (hidden on large screens) */
+.nav-toggle {
+  display: none;
+  width: 44px;
+  height: 44px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.nav-toggle span {
+  display: block;
+  width: 20px;
+  height: 2px;
+  margin-inline: auto;
+  background-color: var(--text);
+  position: relative;
+}
+.nav-toggle[aria-expanded="true"] span::before,
+.nav-toggle[aria-expanded="true"] span::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 20px;
+  height: 2px;
+  background-color: var(--text);
+}
+.nav-toggle[aria-expanded="true"] span::before { top: -7px; }
+.nav-toggle[aria-expanded="true"] span::after  { top: 7px; }
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn {
+  display: inline-block;
+  padding: 12px 22px;
+  border-radius: var(--radius);
+  font-weight: 600;
+  transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+.btn-primary {
+  background-color: var(--accent);
+  color: #06231f;
+  box-shadow: 0 8px 20px -8px rgba(56, 225, 198, 0.6);
+}
+.btn-primary:hover {
+  background-color: var(--accent-dark);
+  color: #06231f;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px -8px rgba(56, 225, 198, 0.7);
+}
+.btn:hover { color: inherit; }
+.btn:not(.btn-primary):hover { transform: translateY(-2px); }
+
+/* ============================================================
+   SECTIONS
+   ============================================================ */
+.section {
+  padding-block: 72px;
+}
+.section:nth-child(even) { border-top: 1px solid var(--border-soft); }
+
+h2 {
+  font-size: 1.75rem;
+  margin: 0 0 28px;
+  letter-spacing: 0.2px;
+}
+
+.hero {
+  padding-block: 110px 50px;
+}
+.eyebrow {
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 1.8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+.hero h1 {
+  font-size: clamp(2.4rem, 6.5vw, 4rem);
+  line-height: 1.08;
+  margin: 0 0 22px;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+.lede {
+  max-width: 620px;
+  color: var(--text-muted);
+  font-size: 1.12rem;
+  margin: 0 0 34px;
+}
+.hero-actions { display: flex; flex-wrap: wrap; gap: 14px; }
+
+/* ============================================================
+   ABOUT
+   ============================================================ */
+#about p { max-width: 720px; }
+
+/* ============================================================
+   FARM (embedded 3D scene)
+   ============================================================ */
+.section-lede {
+  max-width: 640px;
+  color: var(--text-muted);
+  font-size: 1.05rem;
+  margin: 0 0 26px;
+}
+
+.farm-wrap {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+#farm-frame {
+  width: 100%;
+  height: 520px;
+  border: 0;
+  display: block;
+  background: #0e1020;
+  cursor: grab;
+}
+@media (max-width: 620px) {
+  #farm-frame { height: 380px; }
+}
+
+/* ============================================================
+   PROJECT CARDS
+   ============================================================ */
+.project-grid {
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.card {
+  background-color: var(--bg-soft);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+.card:hover {
+  border-color: var(--accent);
+  transform: translateY(-5px);
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.6);
+}
+.card h3 { margin: 0 0 12px; font-size: 1.22rem; }
+.card p { color: var(--text-muted); flex: 1; margin: 0 0 18px; }
+
+.tags {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tags li {
+  background-color: var(--bg);
+  border: 1px solid var(--border-soft);
+  color: var(--text-muted);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.card-links {
+  display: flex;
+  gap: 18px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-soft);
+}
+.card-links .link {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.card-links .link:hover { text-decoration: underline; }
+
+/* Show a friendly placeholder when no real URL is set */
+a[href="#"]::after {
+  content: " — coming soon";
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 0.85em;
+}
+
+/* ============================================================
+   SKILLS
+   ============================================================ */
+.skills {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.skills li {
+  background-color: var(--bg-soft);
+  border: 1px solid var(--border-soft);
+  padding: 11px 20px;
+  border-radius: 999px;
+  font-weight: 500;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.skills li:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+/* ============================================================
+   CONTACT
+   ============================================================ */
+.contact-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+.contact-links a { color: var(--text); }
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+.site-footer {
+  border-top: 1px solid var(--border-soft);
+  padding: 32px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* ============================================================
+   RESPONSIVE — TABLET & MOBILE
+   ============================================================ */
+@media (max-width: 620px) {
+  .nav-toggle { display: block; }
+
+  .nav-list {
+    position: absolute;
+    top: 69px;
+    left: 24px;
+    right: 24px;
+    flex-direction: column;
+    gap: 4px;
+    background-color: var(--bg-soft);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: none;
+  }
+  /* Show the menu when toggled open (JS controls aria-expanded) */
+  .nav-list.is-open { display: flex; }
+  .nav-list a { display: block; padding: 11px 14px; }
+
+  .hero { padding-block: 70px 36px; }
+  .section { padding-block: 56px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

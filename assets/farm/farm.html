@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Little Poly Farm</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0e1020; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; }
+    #canvas { display: block; }
+
+    /* ---------- Overlay UI ---------- */
+    #ui {
+      position: fixed; top: 16px; left: 16px; z-index: 10;
+      color: #fff; user-select: none;
+    }
+    #ui h1 { font-size: 18px; font-weight: 700; letter-spacing: .3px; text-shadow: 0 2px 8px rgba(0,0,0,.4); }
+    #ui p { font-size: 12px; opacity: .8; margin-top: 2px; }
+
+    #controls {
+      position: fixed; top: 16px; right: 16px; z-index: 10;
+      display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
+    }
+    .btn {
+      background: rgba(30, 35, 50, .72); color: #fff; border: 1px solid rgba(255,255,255,.15);
+      padding: 9px 14px; border-radius: 10px; font-size: 13px; cursor: pointer;
+      backdrop-filter: blur(6px); transition: background .15s, transform .15s;
+    }
+    .btn:hover { background: rgba(50, 58, 80, .85); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn.on { background: #3aa0ff; }
+
+    #hint {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10;
+      background: rgba(30, 35, 50, .72); color: #fff; padding: 9px 16px; border-radius: 999px;
+      font-size: 12.5px; backdrop-filter: blur(6px); text-align: center; max-width: 92vw;
+    }
+    #hint b { color: #ffd166; }
+
+    #loading {
+      position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
+      background: #0e1020; color: #fff; font-size: 14px; letter-spacing: .5px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <div id="ui">
+    <h1>🐄 Little Poly Farm</h1>
+    <p>Drag to orbit · scroll to zoom · click inside the fence to move the cow</p>
+  </div>
+
+  <div id="controls">
+    <button class="btn" id="btn-daynight">🌙 Night</button>
+    <button class="btn" id="btn-moo">🔊 Moo!</button>
+    <button class="btn" id="btn-pat">🤚 Pet cow</button>
+    <button class="btn" id="btn-reset">🔄 Reset view</button>
+  </div>
+
+  <div id="hint">
+    <b>Drag</b> to look around · <b>scroll</b> to zoom · click inside the fence to move the cow · click <b>hay</b> to feed it
+  </div>
+
+  <div id="loading">Loading farm…</div>
+  <div id="dbg"></div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // ---------------------------------------------------------------------
+    // Renderer
+    // ---------------------------------------------------------------------
+    const canvas = document.getElementById('canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    const loadingEl = document.getElementById('loading');
+    if (loadingEl) loadingEl.remove();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+
+    // ---------------------------------------------------------------------
+    // Scene + camera
+    // ---------------------------------------------------------------------
+    const day = {
+      sky: new THREE.Color(0x8ec9f0),
+      ground: new THREE.Color(0x6bbf4f),
+      sunIntensity: 1.6,
+      hemiIntensity: 0.9
+    };
+    const night = {
+      sky: new THREE.Color(0x0b1530),
+      ground: new THREE.Color(0x2b4a26),
+      sunIntensity: 0.3,
+      hemiIntensity: 0.2
+    };
+
+    const scene = new THREE.Scene();
+    scene.background = day.sky.clone();
+    scene.fog = new THREE.Fog(day.sky, 35, 90);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 500);
+    camera.position.set(9, 7, 11);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.minDistance = 4;
+    controls.maxDistance = 40;
+    controls.maxPolarAngle = Math.PI / 2.05; // don't go below the ground
+    controls.target.set(0, 1.2, 0);
+
+    // ---------------------------------------------------------------------
+    // Lights
+    // ---------------------------------------------------------------------
+    const hemi = new THREE.HemisphereLight(0xbfe3ff, 0x3a5a30, 0.9);
+    scene.add(hemi);
+
+    const sun = new THREE.DirectionalLight(0xfff4e0, 1.6);
+    sun.position.set(12, 20, 8);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 70;
+    sun.shadow.camera.left = -25;
+    sun.shadow.camera.right = 25;
+    sun.shadow.camera.top = 25;
+    sun.shadow.camera.bottom = -25;
+    sun.shadow.bias = -0.0004;
+    scene.add(sun);
+
+    // ---------------------------------------------------------------------
+    // Ground
+    // ---------------------------------------------------------------------
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x6bbf4f, roughness: 1 });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // a few darker grass tufts (poly patches)
+    const patchMat = new THREE.MeshStandardMaterial({ color: 0x4f9a37, roughness: 1 });
+    for (let i = 0; i < 14; i++) {
+      const p = new THREE.Mesh(new THREE.CircleGeometry(1.1 + Math.random() * 2.2, 7), patchMat);
+      p.rotation.x = -Math.PI / 2;
+      p.position.set((Math.random() - 0.5) * 34, 0.01, (Math.random() - 0.5) * 34);
+      p.receiveShadow = true;
+      scene.add(p);
+    }
+
+    // ---------------------------------------------------------------------
+    // Materials
+    // ---------------------------------------------------------------------
+    const matRed   = new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.85 });
+    const matRedDk = new THREE.MeshStandardMaterial({ color: 0x922b20, roughness: 0.85 });
+    const matWood  = new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.9 });
+    const matWoodD = new THREE.MeshStandardMaterial({ color: 0x6e461f, roughness: 0.9 });
+    const matWhite = new THREE.MeshStandardMaterial({ color: 0xf4f1e6, roughness: 0.9 });
+    const matHay   = new THREE.MeshStandardMaterial({ color: 0xe6c46a, roughness: 0.95 });
+    const matSilo  = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.6, metalness: 0.4 });
+
+    const clickables = []; // objects we can click to interact
+
+    // ---------------------------------------------------------------------
+    // Barn
+    // ---------------------------------------------------------------------
+    const barn = new THREE.Group();
+
+    // body
+    const body = new THREE.Mesh(new THREE.BoxGeometry(6, 4, 4.4), matRed);
+    body.position.y = 2;
+    body.castShadow = body.receiveShadow = true;
+    barn.add(body);
+    clickables.push(body);
+
+    // roof (two slanted halves for a classic look)
+    const roofShape = new THREE.Shape();
+    roofShape.moveTo(-3.15, 0);
+    roofShape.lineTo(3.15, 0);
+    roofShape.lineTo(0, 2.1);
+    roofShape.closePath();
+    const roofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: 4.9, bevelEnabled: false });
+    const roofL = new THREE.Mesh(roofGeo, matRedDk);
+    roofL.position.set(-3.15, 4, -2.45);
+    roofL.rotation.y = Math.PI / 2;
+    roofL.castShadow = roofL.receiveShadow = true;
+    barn.add(roofL);
+
+    const roofR = roofL.clone();
+    roofR.position.set(3.15, 4, 2.45);
+    roofR.rotation.y = -Math.PI / 2;
+    barn.add(roofR);
+
+    // white trim band under the roof
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(6.05, 0.35, 4.5), matWhite);
+    trim.position.y = 3.75;
+    barn.add(trim);
+
+    // front door (wooden, opens inward)
+    const doorGroup = new THREE.Group();
+    const door = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.2, 0.2), matWood);
+    door.position.y = 1.6;
+    door.castShadow = true;
+    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.5, 3.5, 0.25), matWoodD);
+    doorFrame.position.y = 1.75;
+    doorGroup.add(door, doorFrame);
+    // little round windows
+    const winMat = new THREE.MeshStandardMaterial({ color: 0xcfe8ff, roughness: 0.2, metalness: 0.1 });
+    for (const sx of [-0.55, 0.55]) {
+      const win = new THREE.Mesh(new THREE.CircleGeometry(0.32, 24), winMat);
+      win.position.set(sx, 2.4, 0.11);
+      doorGroup.add(win);
+    }
+    // Rotate the door around its right edge.
+    const doorHingeWrapper = new THREE.Group();
+    doorHingeWrapper.position.set(1.1, 0, 2.25);
+    doorGroup.position.set(-1.1, 0, 0);
+    doorHingeWrapper.add(doorGroup);
+    barn.add(doorHingeWrapper);
+    clickables.push(doorHingeWrapper);
+
+    // side beams / corners
+    for (const x of [-2.95, 2.95]) {
+      for (const z of [-2.1, 2.1]) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4, 0.35), matWoodD);
+        beam.position.set(x, 2, z);
+        beam.castShadow = true;
+        barn.add(beam);
+      }
+    }
+
+    // back wall (the far end)
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(6, 4, 0.3), matRed);
+    backWall.position.set(0, 2, -2.2);
+    barn.add(backWall);
+
+    barn.position.set(-7, 0, -3);
+    scene.add(barn);
+
+    // ---------------------------------------------------------------------
+    // Silo (cylinder next to the barn)
+    // ---------------------------------------------------------------------
+    const silo = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.6, 6, 24), matSilo);
+    silo.position.set(-9.5, 3, -6.5);
+    silo.castShadow = silo.receiveShadow = true;
+    scene.add(silo);
+    const siloTop = new THREE.Mesh(new THREE.ConeGeometry(1.6, 1.6, 24), matSilo);
+    siloTop.position.set(-9.5, 6.3, -6.5);
+    siloTop.castShadow = true;
+    scene.add(siloTop);
+    const siloBand = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.6, 24), matRedDk);
+    siloBand.position.set(-9.5, 2.2, -6.5);
+    scene.add(siloBand);
+
+    // ---------------------------------------------------------------------
+    // Fence
+    // ---------------------------------------------------------------------
+    const fenceBounds = { minX: -7, maxX: 7, minZ: -3.5, maxZ: 3.5 };
+    const fenceMaterial = new THREE.MeshStandardMaterial({ color: 0x7a5322, roughness: 0.95 });
+    const fencePostGeometry = new THREE.CylinderGeometry(0.12, 0.14, 1.1, 8);
+    const fenceRails = [
+      new THREE.BoxGeometry(fenceBounds.maxX - fenceBounds.minX + 0.3, 0.12, 0.3),
+      new THREE.BoxGeometry(0.3, 0.12, fenceBounds.maxZ - fenceBounds.minZ + 0.3)
+    ];
+
+    function makeFence(x1, z1, x2, z2) {
+      const g = new THREE.Group();
+      const dx = x2 - x1, dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      const posts = Math.max(2, Math.round(len / 3));
+      for (let i = 0; i <= posts; i++) {
+        const t = i / posts;
+        const post = new THREE.Mesh(fencePostGeometry, fenceMaterial);
+        post.position.set(x1 + dx * t, 0.55, z1 + dz * t);
+        post.castShadow = true;
+        g.add(post);
+      }
+      // horizontal rails
+      for (const h of [0.35, 0.85]) {
+        const rail = new THREE.Mesh(fenceRails[dx === 0 ? 1 : 0], fenceMaterial);
+        rail.position.set((x1 + x2) / 2, h, (z1 + z2) / 2);
+        g.add(rail);
+      }
+      scene.add(g);
+    }
+    makeFence(fenceBounds.minX, fenceBounds.minZ, fenceBounds.maxX, fenceBounds.minZ);
+    makeFence(fenceBounds.maxX, fenceBounds.minZ, fenceBounds.maxX, fenceBounds.maxZ);
+    makeFence(fenceBounds.maxX, fenceBounds.maxZ, fenceBounds.minX, fenceBounds.maxZ);
+    makeFence(fenceBounds.minX, fenceBounds.maxZ, fenceBounds.minX, fenceBounds.minZ);
+
+    // ---------------------------------------------------------------------
+    // Cow  (built from simple primitives)
+    // ---------------------------------------------------------------------
+    const cow = new THREE.Group();
+
+    const cowWhite = new THREE.MeshStandardMaterial({ color: 0xf2ede0, roughness: 0.9 });
+    const cowSpot  = new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.9 });
+    const cowWood  = new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.9 });
+    const cowHorn = new THREE.MeshStandardMaterial({ color: 0xf4ecd6, roughness: 0.5 });
+
+    const legs = [];
+    const legGeometry = new THREE.CylinderGeometry(0.16, 0.13, 1.4, 8);
+
+    // legs
+    const legPos = [
+      [-1.0, -0.9], [1.0, -0.9], [-1.0, 0.9], [1.0, 0.9]
+    ];
+    for (const [lx, lz] of legPos) {
+      const leg = new THREE.Mesh(legGeometry, cowWood);
+      leg.position.set(lx, 0.7, lz);
+      leg.castShadow = true;
+      cow.add(leg);
+      legs.push(leg);
+    }
+
+    // body
+    const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.3, 1.2), cowWhite);
+    bodyMesh.position.y = 1.6;
+    bodyMesh.castShadow = true;
+    // add a dark spot on the side
+    const spot = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 12), cowSpot);
+    spot.scale.set(1, 0.8, 0.9);
+    spot.position.set(0.1, 1.5, 0);
+    bodyMesh.add(spot);
+    cow.add(bodyMesh);
+
+    // head (on a pivot so it can nod)
+    const headPivot = new THREE.Group();
+    headPivot.position.set(1.35, 1.8, 0);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, 0.8), cowWhite);
+    head.position.set(0.2, 0, 0);
+    head.castShadow = true;
+    // muzzle
+    const muzzle = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, 0.7), cowWhite);
+    muzzle.position.set(0.65, -0.05, 0);
+    head.add(muzzle);
+    // ears
+    for (const ez of [-0.28, 0.28]) {
+      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.15), cowSpot);
+      ear.position.set(0.05, 0.3, ez);
+      ear.rotation.z = ez > 0 ? 0.6 : -0.6;
+      head.add(ear);
+    }
+    // horns
+    const hornGeometry = new THREE.ConeGeometry(0.06, 0.35, 8);
+    for (const sx of [-0.2, 0.2]) {
+      const horn = new THREE.Mesh(hornGeometry, cowHorn);
+      horn.position.set(-0.1, 0.4, sx);
+      horn.rotation.z = sx > 0 ? 0.5 : -0.5;
+      horn.rotation.x = 0.3;
+      head.add(horn);
+    }
+    headPivot.add(head);
+    headPivot.rotation.x = -0.25;
+    cow.add(headPivot);
+
+    // tail
+    const tailPivot = new THREE.Group();
+    tailPivot.position.set(-1.25, 1.5, 0);
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.12, 0.9, 6), cowWood);
+    tail.position.set(-0.3, 0, 0);
+    tailPivot.add(tail);
+    cow.add(tailPivot);
+
+    // udder hint (small)
+    const udder = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.25, 0.25), cowWhite);
+    udder.position.set(0, 0.9, 0.55);
+    cow.add(udder);
+
+    const cowFenceBounds = {
+      minX: fenceBounds.minX + 2.7,
+      maxX: fenceBounds.maxX - 2.7,
+      minZ: fenceBounds.minZ + 1.2,
+      maxZ: fenceBounds.maxZ - 1.2
+    };
+    cow.position.set(0, 0, 0);
+    scene.add(cow);
+    clickables.push(cow);
+
+    const obstacleMargin = { x: 2.7, z: 1.2 };
+    const cowObstacles = [
+      { minX: -10, maxX: -3.8, minZ: -6.2, maxZ: 0.2 },
+      { minX: 4.3, maxX: 6.4, minZ: -0.7, maxZ: 0.7 }
+    ].map(({ minX, maxX, minZ, maxZ }) => ({
+      minX: Math.max(cowFenceBounds.minX, minX - obstacleMargin.x),
+      maxX: Math.min(cowFenceBounds.maxX, maxX + obstacleMargin.x),
+      minZ: Math.max(cowFenceBounds.minZ, minZ - obstacleMargin.z),
+      maxZ: Math.min(cowFenceBounds.maxZ, maxZ + obstacleMargin.z)
+    }));
+
+    // state for the cow
+    const cowState = {
+      grazing: false,
+      feeding: false,
+      happy: 0,
+      legPhase: 0,
+      target: null,
+      targetType: null,
+      path: [],
+      roamDelay: 1.5
+    };
+
+    function isWalkable(point) {
+      return !cowObstacles.some((obstacle) =>
+        point.x > obstacle.minX &&
+        point.x < obstacle.maxX &&
+        point.z > obstacle.minZ &&
+        point.z < obstacle.maxZ
+      );
+    }
+
+    function pathCrossesObstacle(start, end, obstacle) {
+      let enter = 0;
+      let exit = 1;
+
+      for (const axis of ['x', 'z']) {
+        const delta = end[axis] - start[axis];
+        const min = obstacle[`min${axis.toUpperCase()}`];
+        const max = obstacle[`max${axis.toUpperCase()}`];
+
+        if (Math.abs(delta) < 1e-8) {
+          if (start[axis] <= min || start[axis] >= max) return false;
+          continue;
+        }
+
+        let near = (min - start[axis]) / delta;
+        let far = (max - start[axis]) / delta;
+        if (near > far) [near, far] = [far, near];
+        enter = Math.max(enter, near);
+        exit = Math.min(exit, far);
+        if (enter >= exit) return false;
+      }
+
+      return exit > 0 && enter < 1;
+    }
+
+    function findCowPath(start, end) {
+      const clearance = 0.12;
+      const nodes = [start.clone(), end.clone()];
+
+      for (const obstacle of cowObstacles) {
+        for (const [x, z] of [
+          [obstacle.minX - clearance, obstacle.minZ - clearance],
+          [obstacle.minX - clearance, obstacle.maxZ + clearance],
+          [obstacle.maxX + clearance, obstacle.minZ - clearance],
+          [obstacle.maxX + clearance, obstacle.maxZ + clearance]
+        ]) {
+          const point = new THREE.Vector3(
+            THREE.MathUtils.clamp(x, cowFenceBounds.minX, cowFenceBounds.maxX),
+            0,
+            THREE.MathUtils.clamp(z, cowFenceBounds.minZ, cowFenceBounds.maxZ)
+          );
+          if (isWalkable(point) && !nodes.some((node) => node.distanceToSquared(point) < 0.01)) {
+            nodes.push(point);
+          }
+        }
+      }
+
+      const distances = nodes.map((_, index) => index === 0 ? 0 : Infinity);
+      const previous = nodes.map(() => -1);
+      const visited = nodes.map(() => false);
+
+      for (let count = 0; count < nodes.length; count++) {
+        let current = -1;
+        for (let i = 0; i < nodes.length; i++) {
+          if (!visited[i] && (current === -1 || distances[i] < distances[current])) current = i;
+        }
+        if (current === -1 || !Number.isFinite(distances[current])) break;
+        if (current === 1) break;
+        visited[current] = true;
+
+        for (let next = 0; next < nodes.length; next++) {
+          if (next === current || visited[next]) continue;
+          if (cowObstacles.some((obstacle) => pathCrossesObstacle(nodes[current], nodes[next], obstacle))) continue;
+
+          const distance = distances[current] + nodes[current].distanceTo(nodes[next]);
+          if (distance < distances[next]) {
+            distances[next] = distance;
+            previous[next] = current;
+          }
+        }
+      }
+
+      if (!Number.isFinite(distances[1])) return null;
+
+      const path = [];
+      for (let current = 1; current !== 0; current = previous[current]) {
+        if (current < 0) return null;
+        path.unshift(nodes[current]);
+      }
+      return path;
+    }
+
+    function keepCowInsideFence() {
+      cow.position.x = THREE.MathUtils.clamp(cow.position.x, cowFenceBounds.minX, cowFenceBounds.maxX);
+      cow.position.z = THREE.MathUtils.clamp(cow.position.z, cowFenceBounds.minZ, cowFenceBounds.maxZ);
+    }
+
+    // ---------------------------------------------------------------------
+    // Hay bales (a small stack)
+    // ---------------------------------------------------------------------
+    const bales = new THREE.Group();
+    const baleGeometry = new THREE.CylinderGeometry(0.7, 0.7, 1, 16);
+    for (let i = 0; i < 4; i++) {
+      const bale = new THREE.Mesh(baleGeometry, matHay);
+      bale.rotation.z = Math.PI / 2;
+      bale.position.set((i % 2) * 1.1, 0.7 + Math.floor(i / 2) * 0.9, 0);
+      bale.castShadow = bale.receiveShadow = true;
+      bales.add(bale);
+    }
+    bales.position.set(4.8, 0, 0);
+    scene.add(bales);
+    clickables.push(bales);
+    const feedTarget = new THREE.Vector3(bales.position.x - 3, 0, bales.position.z);
+
+    function moveCowTo(target, feeding = false) {
+      const destination = target.clone();
+      destination.x = THREE.MathUtils.clamp(destination.x, cowFenceBounds.minX, cowFenceBounds.maxX);
+      destination.z = THREE.MathUtils.clamp(destination.z, cowFenceBounds.minZ, cowFenceBounds.maxZ);
+
+      if (!isWalkable(destination)) {
+        const obstacle = cowObstacles.find((item) =>
+          destination.x > item.minX &&
+          destination.x < item.maxX &&
+          destination.z > item.minZ &&
+          destination.z < item.maxZ
+        );
+        const nearest = [
+          new THREE.Vector3(obstacle.minX - 0.12, 0, destination.z),
+          new THREE.Vector3(obstacle.maxX + 0.12, 0, destination.z),
+          new THREE.Vector3(destination.x, 0, obstacle.minZ - 0.12),
+          new THREE.Vector3(destination.x, 0, obstacle.maxZ + 0.12)
+        ].map((point) => new THREE.Vector3(
+          THREE.MathUtils.clamp(point.x, cowFenceBounds.minX, cowFenceBounds.maxX),
+          0,
+          THREE.MathUtils.clamp(point.z, cowFenceBounds.minZ, cowFenceBounds.maxZ)
+        )).filter(isWalkable);
+        if (!nearest.length) return;
+        nearest.sort((a, b) => a.distanceToSquared(destination) - b.distanceToSquared(destination));
+        destination.copy(nearest[0]);
+      }
+
+      const path = findCowPath(cow.position, destination);
+      if (!path) return;
+      cowState.path = path;
+      cowState.target = cowState.path.shift() || null;
+      cowState.grazing = false;
+      cowState.feeding = feeding;
+      cowState.targetType = feeding ? 'feed' : 'click';
+      cowState.roamDelay = 0;
+      document.getElementById('btn-moo').classList.remove('on');
+    }
+
+    function chooseRoamTarget() {
+      const target = new THREE.Vector3();
+      do {
+        target.x = THREE.MathUtils.randFloat(cowFenceBounds.minX, cowFenceBounds.maxX);
+        target.z = THREE.MathUtils.randFloat(cowFenceBounds.minZ, cowFenceBounds.maxZ);
+      } while (Math.hypot(target.x - cow.position.x, target.z - cow.position.z) < 2);
+
+      moveCowTo(target);
+      cowState.targetType = 'roam';
+    }
+
+    // ---------------------------------------------------------------------
+    // A little tree / bush for scale
+    // ---------------------------------------------------------------------
+    const treeTrunkGeometry = new THREE.CylinderGeometry(0.25, 0.35, 2, 8);
+    const treeLeafGeometries = [0, 1, 2].map(
+      (i) => new THREE.ConeGeometry(1.4 - i * 0.3, 1.6, 8)
+    );
+    const treeLeafMaterial = new THREE.MeshStandardMaterial({ color: 0x2f7d32, roughness: 1 });
+
+    function makeTree(x, z) {
+      const t = new THREE.Group();
+      const trunk = new THREE.Mesh(treeTrunkGeometry, matWoodD);
+      trunk.position.y = 1;
+      trunk.castShadow = true;
+      t.add(trunk);
+      for (const [i, geometry] of treeLeafGeometries.entries()) {
+        const cone = new THREE.Mesh(geometry, treeLeafMaterial);
+        cone.position.y = 2.4 + i * 0.9;
+        cone.castShadow = true;
+        t.add(cone);
+      }
+      t.position.set(x, 0, z);
+      scene.add(t);
+    }
+    makeTree(6, 6);
+    makeTree(-4, 8);
+    makeTree(8, -2);
+
+    // ---------------------------------------------------------------------
+    // Sky domes / stars for night
+    // ---------------------------------------------------------------------
+    const starGeo = new THREE.BufferGeometry();
+    const starCount = 300;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const r = 80 + Math.random() * 40;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.random() * Math.PI * 0.5; // upper hemisphere
+      starPos[i * 3]     = r * Math.sin(phi) * Math.cos(theta);
+      starPos[i * 3 + 1] = r * Math.cos(phi);
+      starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const stars = new THREE.Points(
+      starGeo,
+      new THREE.PointsMaterial({ color: 0xffffff, size: 0.5, transparent: true, opacity: 0 })
+    );
+    scene.add(stars);
+
+    // moon
+    const moon = new THREE.Mesh(
+      new THREE.SphereGeometry(2.2, 24, 24),
+      new THREE.MeshStandardMaterial({ color: 0xf4f4e6, emissive: 0xf4f4e6, emissiveIntensity: 0.4, roughness: 1 })
+    );
+    moon.position.set(-30, 45, -40);
+    scene.add(moon);
+
+    // ---------------------------------------------------------------------
+    // Interaction helpers
+    // ---------------------------------------------------------------------
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const highlightMaterials = new WeakMap();
+    let hovered = null;
+
+    function setObjectHighlighted(obj, highlighted) {
+      obj.traverse((o) => {
+        if (o.isMesh && o.material && o.material.emissive) {
+          let materials = highlightMaterials.get(o);
+          if (!materials) {
+            materials = { original: o.material, highlighted: o.material.clone() };
+            materials.highlighted.emissive.setHex(0x3aa0ff);
+            materials.highlighted.emissiveIntensity = 0.25;
+            highlightMaterials.set(o, materials);
+          }
+          o.material = highlighted ? materials.highlighted : materials.original;
+        }
+      });
+    }
+
+    function setPointer(e) {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    function pick(e) {
+      setPointer(e);
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickables, true);
+      if (hits.length) {
+        let obj = hits[0].object;
+        // walk up to the interactive group
+        while (obj && !clickables.includes(obj)) obj = obj.parent;
+        return obj;
+      }
+      return null;
+    }
+
+    function moveCowToPointer(e) {
+      setPointer(e);
+      raycaster.setFromCamera(pointer, camera);
+      const hit = raycaster.intersectObject(ground, false)[0];
+      if (hit) moveCowTo(hit.point);
+    }
+
+    // ---- click behaviour ----
+    let doorOpen = false;
+    let doorVel = 0;
+
+    canvas.addEventListener('pointermove', (e) => {
+      const obj = pick(e);
+      if (obj !== hovered) {
+        if (hovered) setObjectHighlighted(hovered, false);
+        hovered = obj;
+        if (hovered) setObjectHighlighted(hovered, true);
+        canvas.style.cursor = hovered ? 'pointer' : 'grab';
+      }
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      if (hovered) setObjectHighlighted(hovered, false);
+      hovered = null;
+      canvas.style.cursor = 'grab';
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const obj = pick(e);
+      canvas.style.cursor = 'grabbing';
+      if (obj === bales) {
+        moveCowTo(feedTarget, true);
+      } else if (obj === doorHingeWrapper) {
+        doorOpen = !doorOpen;
+      } else if (obj === cow || !obj) {
+        moveCowToPointer(e);
+      }
+    });
+
+    // ---- buttons ----
+    const btnPat = document.getElementById('btn-pat');
+    btnPat.addEventListener('click', () => {
+      cowState.happy = 1;
+      flashHeart();
+    });
+
+    const btnMoo = document.getElementById('btn-moo');
+    btnMoo.addEventListener('click', () => {
+      btnMoo.classList.add('on');
+      setTimeout(() => btnMoo.classList.remove('on'), 900);
+      cowState.happy = Math.max(cowState.happy, 0.6);
+    });
+
+    const btnDay = document.getElementById('btn-daynight');
+    let isNight = false;
+    btnDay.addEventListener('click', () => { isNight = !isNight; btnDay.textContent = isNight ? '☀️ Day' : '🌙 Night'; });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      camera.position.set(9, 7, 11);
+      controls.target.set(0, 1.2, 0);
+    });
+
+    // heart pop-up marker
+    const heartLayer = document.createElement('div');
+    heartLayer.style.cssText = 'position:fixed;inset:0;z-index:5;pointer-events:none;font-size:34px;transition:all .8s ease;';
+    document.body.appendChild(heartLayer);
+    let heartTimer = null;
+    function flashHeart() {
+      heartLayer.textContent = '💗';
+      heartLayer.style.top = '40%';
+      heartLayer.style.left = '45%';
+      heartLayer.style.opacity = '1';
+      clearTimeout(heartTimer);
+      heartTimer = setTimeout(() => {
+        heartLayer.style.top = '25%';
+        heartLayer.style.opacity = '0';
+      }, 30);
+      setTimeout(() => { heartLayer.textContent = ''; heartLayer.style.top = '40%'; heartLayer.style.opacity = '0'; }, 900);
+    }
+
+    // ---------------------------------------------------------------------
+    // Resize
+    // ---------------------------------------------------------------------
+    function resize() {
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // ---------------------------------------------------------------------
+    // Animation loop
+    // ---------------------------------------------------------------------
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+      controls.update();
+
+      if (!cowState.target && !cowState.feeding) {
+        cowState.roamDelay -= dt;
+        if (cowState.roamDelay <= 0) chooseRoamTarget();
+      } else if (!cowState.target && cowState.feeding) {
+        cowState.roamDelay -= dt;
+        if (cowState.roamDelay <= 0) cowState.feeding = false;
+      }
+
+      if (cowState.target) {
+        const dx = cowState.target.x - cow.position.x;
+        const dz = cowState.target.z - cow.position.z;
+        const distance = Math.hypot(dx, dz);
+
+        if (distance < 0.12) {
+          const arrivedAt = cowState.targetType;
+          if (cowState.path.length) {
+            cowState.target = cowState.path.shift();
+          } else {
+            cow.position.x = cowState.target.x;
+            cow.position.z = cowState.target.z;
+            cowState.target = null;
+            cowState.targetType = null;
+            cowState.grazing = true;
+            cowState.roamDelay = arrivedAt === 'feed' ? 4 : THREE.MathUtils.randFloat(1.5, 3.5);
+          }
+        } else {
+          const step = Math.min(distance, 2.3 * dt);
+          cow.position.x += (dx / distance) * step;
+          cow.position.z += (dz / distance) * step;
+
+          const targetRotation = Math.atan2(-dz, dx);
+          const rotationDelta = Math.atan2(
+            Math.sin(targetRotation - cow.rotation.y),
+            Math.cos(targetRotation - cow.rotation.y)
+          );
+          cow.rotation.y += rotationDelta * Math.min(1, dt * 4);
+        }
+      }
+      keepCowInsideFence();
+      cow.position.y = Math.abs(Math.sin(t * 2)) * 0.06; // little bounce
+
+      // leg animation
+      cowState.legPhase += dt * (cowState.target ? 4 : cowState.grazing ? 0.8 : 2.5);
+      for (let i = 0; i < 4; i++) {
+        const swingAmount = cowState.target ? 0.2 : cowState.grazing ? 0.03 : 0.12;
+        const swing = Math.sin(cowState.legPhase + i * Math.PI / 2) * swingAmount;
+        legs[i].rotation.x = swing;
+      }
+
+      // happiness fades out, drives head nod
+      cowState.happy = Math.max(0, cowState.happy - dt * 0.35);
+      if (cowState.feeding && cowState.grazing) {
+        headPivot.rotation.x = -0.25 + Math.sin(t * 6) * 0.2;
+      } else if (cowState.happy > 0.05) {
+        headPivot.rotation.x = -0.25 + Math.sin(t * 8) * 0.18;
+      } else {
+        headPivot.rotation.x = -0.25;
+      }
+
+      // tail always sways a touch
+      tailPivot.rotation.y = Math.sin(t * 2) * 0.15;
+
+      // barn door physics (swing the door open around its right hinge)
+      const target = doorOpen ? -1.4 : 0; // radians
+      doorVel += (target - doorHingeWrapper.rotation.y) * 2.2 * dt;
+      doorVel *= 0.9;
+      doorHingeWrapper.rotation.y += doorVel * dt * 3;
+
+      // ---- day / night ----
+      const palette = isNight ? night : day;
+      const transition = 1 - Math.exp(-3 * dt);
+      scene.background.lerp(palette.sky, transition);
+      scene.fog.color.copy(scene.background);
+      sun.intensity = THREE.MathUtils.lerp(sun.intensity, palette.sunIntensity, transition);
+      hemi.intensity = THREE.MathUtils.lerp(hemi.intensity, palette.hemiIntensity, transition);
+      groundMat.color.lerp(palette.ground, transition);
+      stars.material.opacity = THREE.MathUtils.lerp(stars.material.opacity, isNight ? 0.9 : 0, transition);
+      moon.material.emissiveIntensity = THREE.MathUtils.lerp(moon.material.emissiveIntensity, isNight ? 0.5 : 0, transition);
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Khasha Maris — Business Administration student building practical projects with code." />
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <title>Khasha Maris · Portfolio</title>
+</head>
+<body>
+
+  <!-- =========================================================
+       HEADER / NAVIGATION
+       Edit the links below to point at your real GitHub and
+       LinkedIn profiles. Keep href values as plain URLs.
+  ========================================================== -->
+  <header class="site-header">
+    <nav class="nav" aria-label="Main navigation">
+      <a class="brand" href="#top" aria-label="Khasha Maris home">
+        Khasha<span>.</span>
+      </a>
+
+      <button class="nav-toggle" aria-expanded="false" aria-controls="nav-list" aria-label="Toggle navigation">
+        <span aria-hidden="true"></span>
+      </button>
+
+      <ul class="nav-list" id="nav-list">
+        <li><a href="#about">About</a></li>
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#farm">Farm</a></li>
+        <li><a href="#skills">Skills</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="top">
+
+    <!-- =========================================================
+         SECTION 1 — INTRODUCTION (hero)
+         Edit your name, headline, and intro text here.
+    ========================================================== -->
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="eyebrow">Business Administration · Analytics &amp; Technology</p>
+      <h1 id="hero-title">Hi, I'm Khasha Maris.</h1>
+      <p class="lede">
+        A student at the intersection of business and technology —
+        turning data into decisions across analytics, finance, and supply chain.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#projects">View Projects</a>
+        <!-- Replace # with your real GitHub URL -->
+        <a class="btn" href="https://github.com/KhashaMaris" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 2 — ABOUT
+         Write your own short paragraph connecting your business
+         background with your interest in coding.
+    ========================================================== -->
+    <section class="section" id="about" aria-labelledby="about-title">
+      <h2 id="about-title">About</h2>
+      <p>
+        I'm a Business Administration student with a focus on analytics,
+        finance, and supply chain. I enjoy coding because it lets me build
+        practical tools that solve real business problems — from tracking
+        inventory to visualizing sales data. This site showcases the projects
+        and skills I'm developing, with a goal of connecting with employers
+        and collaborators.
+      </p>
+    </section>
+
+    <!-- =========================================================
+         SECTION 3 — PROJECTS
+         Three sample project cards are included below. Replace the
+         titles, descriptions, technologies, and URLs with your own.
+         If a URL is missing, keep href="#" and it will show "Coming soon".
+    ========================================================== -->
+    <section class="section" id="projects" aria-labelledby="projects-title">
+      <h2 id="projects-title">Projects</h2>
+
+      <div class="project-grid">
+
+        <!-- Project 1 -->
+        <article class="card">
+          <h3>Sales Dashboard</h3>
+          <p>
+            A sample placeholder for a sales dashboard. Replace this description
+            with details about the metrics displayed, data sources, and features.
+          </p>
+          <ul class="tags">
+            <!-- Replace with the technologies you actually used -->
+            <li>Placeholder</li>
+            <li>Placeholder</li>
+          </ul>
+          <div class="card-links">
+            <!-- Replace # with your real source-code and demo URLs -->
+            <a href="#" target="_blank" rel="noopener noreferrer" class="link">Source code</a>
+            <a href="#" target="_blank" rel="noopener noreferrer" class="link">Live demo</a>
+          </div>
+        </article>
+
+        <!-- Project 2 -->
+        <article class="card">
+          <h3>Inventory Tracker</h3>
+          <p>
+            A sample placeholder for an inventory tracker. Replace this description
+            with details about what it tracks, how stock is managed, and any filters.
+          </p>
+          <ul class="tags">
+            <!-- Replace with the technologies you actually used -->
+            <li>Placeholder</li>
+            <li>Placeholder</li>
+          </ul>
+          <div class="card-links">
+            <a href="#" target="_blank" rel="noopener noreferrer" class="link">Source code</a>
+            <a href="#" target="_blank" rel="noopener noreferrer" class="link">Live demo</a>
+          </div>
+        </article>
+
+        <!-- Project 3 -->
+        <article class="card">
+          <h3>Financial Analysis Tool</h3>
+          <p>
+            A sample placeholder for a financial analysis tool. Replace this
+            description with details about the analysis, inputs, and outputs.
+          </p>
+          <ul class="tags">
+            <!-- Replace with the technologies you actually used -->
+            <li>Placeholder</li>
+            <li>Placeholder</li>
+          </ul>
+          <div class="card-links">
+            <a href="#" target="_blank" rel="noopener noreferrer" class="link">Source code</a>
+            <a href="#" target="_blank" rel="noopener noreferrer" class="link">Live demo</a>
+          </div>
+        </article>
+
+         <article class="card">
+          <h3>Interactive 3.js Farm</h3>
+          <p>
+            A sample placeholder for an interactive 3.js farm. Replace this
+            description with details about the scene, interactions, and features.
+          </p>
+          <ul class="tags">
+            <!-- Replace with the technologies you actually used -->
+            <li>Placeholder</li>
+            <li>Placeholder</li>
+          </ul>
+          <div class="card-links">
+            <a href="#" target="_blank" rel="noopener noreferrer" class="link">Source code</a>
+            <a href="#" target="_blank" rel="noopener noreferrer" class="link">Live demo</a>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- Interactive Three.js farm -->
+    <section class="section" id="farm" aria-labelledby="farm-title">
+      <h2 id="farm-title">Interactive Poly Farm</h2>
+      <p class="section-lede">
+        A little three.js farm you can explore — click inside the fence to move
+        the cow, feed and pet it, open the barn door, and switch to night mode.
+      </p>
+      <div class="farm-wrap">
+        <iframe
+          id="farm-frame"
+          title="Interactive poly farm scene"
+          src="assets/farm/farm.html"
+          loading="lazy"
+          sandbox="allow-same-origin allow-scripts"
+          allowfullscreen
+        ></iframe>
+      </div>
+    </section>
+
+    <!-- Skills -->
+    <section class="section" id="skills" aria-labelledby="skills-title">
+      <h2 id="skills-title">Skills</h2>
+      <ul class="skills">
+        <!-- Replace these placeholder skills with your own -->
+        <li>HTML &amp; CSS</li>
+        <li>JavaScript</li>
+        <li>Business Analytics</li>
+        <li>Supply Chain Basics</li>
+        <li>Financial Modeling</li>
+        <li>Excel / Spreadsheets</li>
+      </ul>
+    </section>
+
+    <!-- Contact -->
+    <section class="section contact" id="contact" aria-labelledby="contact-title">
+      <h2 id="contact-title">Contact</h2>
+      <ul class="contact-links">
+        <!-- Replace with your public contact email -->
+        <li><a href="mailto:khashamaris@protonmail.com">khashamaris@protonmail.com</a></li>
+        <!-- Replace with your real GitHub URL -->
+        <li><a href="https://github.com/KhashaMaris" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        <!-- Replace with your real LinkedIn URL -->
+        <li><a href="https://www.linkedin.com/in/Khashayar-Maris" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+      </ul>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       FOOTER
+  ========================================================== -->
+  <footer class="site-footer">
+    <p>&copy; <span id="year"></span> Khasha Maris. All rights reserved.</p>
+  </footer>
+
+  <!-- =========================================================
+       SCRIPT
+       Minimal interactivity: mobile menu toggle and auto year.
+  ========================================================== -->
+  <script src="assets/js/script.js"></script>
+</body>
+</html>
