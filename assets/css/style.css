@@ -1,9 +1,25 @@
 /* ============================================================
+   STYLE GUIDE — WHERE TO EDIT  (Ctrl+F "EDIT:" to jump around)
+   ------------------------------------------------------------
+   Colours & sizes ........ the :root block just below
+   Header / menu .......... HEADER / NAV
+   Buttons ................ BUTTONS
+   Section spacing ........ SECTIONS
+   3D farm frame height ... FARM
+   Project cards & grid ... PROJECT CARDS
+   Skill pills ............ SKILLS
+   Phone layout ........... RESPONSIVE (bottom of file)
+
+   You normally don't need to touch this file to add a project:
+   new cards in index.html pick up these styles automatically.
+
    GLOBAL STYLES
    --accent:   change this one color to re-theme the whole site.
    --bg, --text: adjust for light/dark preference.
    ============================================================ */
 :root {
+  /* EDIT: main brand colour. If you change it, also pick a slightly
+     darker shade for --accent-dark (used on hover). */
   --accent:      #38e1c6;   /* teal accent — edit to re-theme */
   --accent-dark: #2bb3a1;
   --accent-soft: rgba(56, 225, 198, 0.14);
@@ -14,8 +30,8 @@
   --text-muted:  #9aa3b2;
   --border:      #232836;
   --border-soft: #1c212c;
-  --max-width:   1020px;
-  --radius:      16px;
+  --max-width:   1020px;    /* EDIT: widest the page content gets */
+  --radius:      16px;      /* EDIT: corner roundness of cards and buttons */
   --focus:       #ffffff;
   --shadow:      0 20px 60px -12px rgba(0, 0, 0, 0.55);
 }
@@ -260,7 +276,7 @@ h2 {
 }
 #farm-frame {
   width: 100%;
-  height: 520px;
+  height: 520px;   /* EDIT: farm height on desktop (phone height is just below) */
   border: 0;
   display: block;
   background: #0e1020;
@@ -272,12 +288,14 @@ h2 {
 
 /* ============================================================
    PROJECT CARDS
+   The grid wraps automatically, so adding a card in index.html
+   needs no CSS change.
    ============================================================ */
 .project-grid {
   padding: 0;
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, 1fr);   /* EDIT: cards per row on desktop */
   gap: 24px;
 }
 
@@ -343,7 +361,8 @@ h2 {
 }
 .card-links .link:hover { text-decoration: underline; }
 
-/* Show a friendly placeholder when no real URL is set */
+/* Show a friendly placeholder when no real URL is set.
+   EDIT: change the text in content: "..." to reword "coming soon". */
 a[href="#"]::after {
   content: " — coming soon";
   color: var(--text-muted);

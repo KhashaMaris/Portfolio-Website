@@ -1,29 +1,61 @@
 <!DOCTYPE html>
 <html lang="en">
+<!-- ===========================================================================
+     HOW TO EDIT THIS PAGE  (quick map)
+     ---------------------------------------------------------------------------
+     Every place you are meant to change is marked with "EDIT:".
+     Press Ctrl+F and search for  EDIT:  to jump from one to the next.
+
+     Page sections, top to bottom:
+       1. <head>         page title + description shown in Google / browser tab
+       2. HEADER / NAV   menu links at the top
+       3. HERO           your name, headline and intro
+       4. ABOUT          short paragraph about you
+       5. PROJECTS       project cards  <-- where you add finished projects
+       6. FARM           the embedded 3D farm demo
+       7. SKILLS         skill "pills"
+       8. CONTACT        email, GitHub, LinkedIn
+       9. FOOTER         copyright line (the year fills in automatically)
+
+     Related files:
+       assets/css/style.css   colours, spacing, layout (change --accent to re-theme)
+       assets/js/script.js    mobile menu + "coming soon" link handling (rarely edited)
+       assets/farm/farm.html  the 3D farm scene itself
+
+     To preview locally, run  python -m http.server 8000  in this folder and open
+     http://localhost:8000  (double-clicking the file breaks the 3D farm).
+     After you save, commit and push to main and GitHub Pages updates the live site.
+=========================================================================== -->
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- EDIT: one-sentence summary of you. Search engines show this under your link. -->
   <meta name="description" content="Khasha Maris — Business Administration student building practical projects with code." />
   <link rel="stylesheet" href="assets/css/style.css" />
+  <!-- EDIT: text shown on the browser tab -->
   <title>Khasha Maris · Portfolio</title>
 </head>
 <body>
 
   <!-- =========================================================
        HEADER / NAVIGATION
-       Edit the links below to point at your real GitHub and
-       LinkedIn profiles. Keep href values as plain URLs.
+       The menu links jump to sections by their id, e.g. href="#about"
+       goes to <section id="about">. If you add a new section, give it
+       an id and add a matching <li><a href="#your-id">Name</a></li> here.
   ========================================================== -->
   <header class="site-header">
     <nav class="nav" aria-label="Main navigation">
+      <!-- EDIT: the logo text in the top-left (the coloured dot is the <span>) -->
       <a class="brand" href="#top" aria-label="Khasha Maris home">
         Khasha<span>.</span>
       </a>
 
+      <!-- Mobile menu button (shown only on small screens). No need to edit. -->
       <button class="nav-toggle" aria-expanded="false" aria-controls="nav-list" aria-label="Toggle navigation">
         <span aria-hidden="true"></span>
       </button>
 
+      <!-- EDIT: menu items. Keep each href matching a section id below. -->
       <ul class="nav-list" id="nav-list">
         <li><a href="#about">About</a></li>
         <li><a href="#projects">Projects</a></li>
@@ -38,29 +70,33 @@
 
     <!-- =========================================================
          SECTION 1 — INTRODUCTION (hero)
-         Edit your name, headline, and intro text here.
+         The first thing visitors see.
     ========================================================== -->
     <section class="hero" aria-labelledby="hero-title">
+      <!-- EDIT: small coloured line above your name -->
       <p class="eyebrow">Business Administration · Analytics &amp; Technology</p>
+      <!-- EDIT: your name / greeting -->
       <h1 id="hero-title">Hi, I'm Khasha Maris.</h1>
+      <!-- EDIT: one or two sentences about what you do -->
       <p class="lede">
         A student at the intersection of business and technology —
         turning data into decisions across analytics, finance, and supply chain.
       </p>
       <div class="hero-actions">
+        <!-- Scrolls down to the Projects section -->
         <a class="btn btn-primary" href="#projects">View Projects</a>
-        <!-- Replace # with your real GitHub URL -->
+        <!-- EDIT: your GitHub profile URL -->
         <a class="btn" href="https://github.com/KhashaMaris" target="_blank" rel="noopener noreferrer">GitHub</a>
       </div>
     </section>
 
     <!-- =========================================================
          SECTION 2 — ABOUT
-         Write your own short paragraph connecting your business
-         background with your interest in coding.
     ========================================================== -->
     <section class="section" id="about" aria-labelledby="about-title">
       <h2 id="about-title">About</h2>
+      <!-- EDIT: a short paragraph connecting your business background with coding.
+           For a second paragraph, add another <p>...</p> below this one. -->
       <p>
         I'm a Business Administration student with a focus on analytics,
         finance, and supply chain. I enjoy coding because it lets me build
@@ -72,95 +108,169 @@
     </section>
 
     <!-- =========================================================
-         SECTION 3 — PROJECTS
-         Three sample project cards are included below. Replace the
-         titles, descriptions, technologies, and URLs with your own.
-         If a URL is missing, keep href="#" and it will show "Coming soon".
-         When you add a real URL, also add target="_blank" rel="noopener noreferrer".
+         SECTION 3 — PROJECTS   <-- ADD YOUR FINISHED PROJECTS HERE
+         ---------------------------------------------------------
+         Each project is one <article class="card"> ... </article> block.
+         The grid lays them out automatically (3 per row on desktop,
+         2 on tablet, 1 on phones), so you can have as many as you like.
+
+         TO UPDATE A PLACEHOLDER CARD WHEN A PROJECT IS FINISHED:
+           1. Change the <h3> title.
+           2. Rewrite the <p> description: what it does, the problem it
+              solves, and one result (e.g. "cut reporting time by 50%").
+           3. Replace the "Placeholder" tags with the tools you used
+              (one <li> per tool, e.g. <li>Python</li>).
+           4. Fix the links (see LINK STATES below).
+
+         TO ADD A NEW CARD:
+           Copy the TEMPLATE at the bottom of this grid, paste it above
+           the line that says END OF PROJECT CARDS, and fill it in.
+
+         TO REMOVE A CARD:
+           Delete everything from <article class="card"> to </article>.
+
+         TO REORDER CARDS:
+           Cut and paste whole <article> blocks. Put your best project first.
+
+         LINK STATES (inside <div class="card-links">):
+           Not ready yet: keep it like this and it shows "— coming soon":
+             <a href="#" class="link" aria-disabled="true">Live demo</a>
+           Ready: put in the real URL and swap the attributes:
+             <a href="https://github.com/KhashaMaris/my-repo" target="_blank" rel="noopener noreferrer" class="link">Source code</a>
+           A page inside this site (no new tab needed):
+             <a href="assets/my-project/index.html" class="link">Live demo</a>
+           No demo at all: delete that <a> line completely.
     ========================================================== -->
     <section class="section" id="projects" aria-labelledby="projects-title">
       <h2 id="projects-title">Projects</h2>
 
       <div class="project-grid">
 
-        <!-- Project 1 -->
+        <!-- ===== PROJECT 1 =================================== -->
         <article class="card">
+          <!-- EDIT: project title -->
           <h3>Sales Dashboard</h3>
+          <!-- EDIT: 2-3 sentences: what it does, what data, what result -->
           <p>
             A sample placeholder for a sales dashboard. Replace this description
             with details about the metrics displayed, data sources, and features.
           </p>
+          <!-- EDIT: tools/technologies used, one <li> each -->
           <ul class="tags">
-            <!-- Replace with the technologies you actually used -->
             <li>Placeholder</li>
             <li>Placeholder</li>
           </ul>
+          <!-- EDIT: links (see LINK STATES in the PROJECTS comment above) -->
           <div class="card-links">
-            <!-- Replace # with your real source-code and demo URLs -->
             <a href="#" class="link" aria-disabled="true">Source code</a>
             <a href="#" class="link" aria-disabled="true">Live demo</a>
           </div>
         </article>
 
-        <!-- Project 2 -->
+        <!-- ===== PROJECT 2 =================================== -->
         <article class="card">
+          <!-- EDIT: project title -->
           <h3>Inventory Tracker</h3>
+          <!-- EDIT: description -->
           <p>
             A sample placeholder for an inventory tracker. Replace this description
             with details about what it tracks, how stock is managed, and any filters.
           </p>
+          <!-- EDIT: tools/technologies used -->
           <ul class="tags">
-            <!-- Replace with the technologies you actually used -->
             <li>Placeholder</li>
             <li>Placeholder</li>
           </ul>
+          <!-- EDIT: links -->
           <div class="card-links">
             <a href="#" class="link" aria-disabled="true">Source code</a>
             <a href="#" class="link" aria-disabled="true">Live demo</a>
           </div>
         </article>
 
-        <!-- Project 3 -->
+        <!-- ===== PROJECT 3 =================================== -->
         <article class="card">
+          <!-- EDIT: project title -->
           <h3>Financial Analysis Tool</h3>
+          <!-- EDIT: description -->
           <p>
             A sample placeholder for a financial analysis tool. Replace this
             description with details about the analysis, inputs, and outputs.
           </p>
+          <!-- EDIT: tools/technologies used -->
           <ul class="tags">
-            <!-- Replace with the technologies you actually used -->
             <li>Placeholder</li>
             <li>Placeholder</li>
           </ul>
+          <!-- EDIT: links -->
           <div class="card-links">
             <a href="#" class="link" aria-disabled="true">Source code</a>
             <a href="#" class="link" aria-disabled="true">Live demo</a>
           </div>
         </article>
 
-         <article class="card">
+        <!-- ===== PROJECT 4 — 3D FARM ========================= -->
+        <!-- This project is already built (assets/farm/farm.html), so you can
+             fill this card in now. Suggested values:
+               title:  Interactive three.js Farm
+               tags:   <li>JavaScript</li> <li>three.js</li> <li>WebGL</li>
+               links:  Live demo   -> href="#farm"  (scrolls to the demo below)
+                       Source code -> https://github.com/KhashaMaris/Portfolio-Website/blob/main/assets/farm/farm.html
+                                      (add target="_blank" rel="noopener noreferrer") -->
+        <article class="card">
+          <!-- EDIT: project title -->
           <h3>Interactive 3.js Farm</h3>
+          <!-- EDIT: description -->
           <p>
             A sample placeholder for an interactive 3.js farm. Replace this
             description with details about the scene, interactions, and features.
           </p>
+          <!-- EDIT: tools/technologies used -->
           <ul class="tags">
-            <!-- Replace with the technologies you actually used -->
             <li>Placeholder</li>
             <li>Placeholder</li>
           </ul>
+          <!-- EDIT: links -->
           <div class="card-links">
             <a href="#" class="link" aria-disabled="true">Source code</a>
             <a href="#" class="link" aria-disabled="true">Live demo</a>
           </div>
         </article>
 
+        <!-- ===== TEMPLATE: copy from here ======================
+        <article class="card">
+          <h3>Project Title</h3>
+          <p>
+            What it does, the problem it solves, and one concrete result.
+          </p>
+          <ul class="tags">
+            <li>Tool 1</li>
+            <li>Tool 2</li>
+          </ul>
+          <div class="card-links">
+            <a href="https://github.com/KhashaMaris/REPO-NAME" target="_blank" rel="noopener noreferrer" class="link">Source code</a>
+            <a href="#" class="link" aria-disabled="true">Live demo</a>
+          </div>
+        </article>
+             ===== to here (paste it ABOVE this comment, without the
+             opening and closing comment markers) ================ -->
+
+        <!-- ===== END OF PROJECT CARDS ========================== -->
       </div>
     </section>
 
-    <!-- Interactive Three.js farm -->
+    <!-- =========================================================
+         SECTION 4 — INTERACTIVE THREE.JS FARM
+         The 3D scene lives in its own file (assets/farm/farm.html) and is
+         shown here inside an <iframe>. Edit the scene in that file.
+         The frame height is set in style.css under #farm-frame.
+         TIP: you can reuse this pattern to embed another web project:
+         copy this whole <section>, give it a new id, change the src.
+    ========================================================== -->
     <section class="section" id="farm" aria-labelledby="farm-title">
+      <!-- EDIT: section heading -->
       <h2 id="farm-title">Interactive Poly Farm</h2>
+      <!-- EDIT: short intro under the heading -->
       <p class="section-lede">
         A little three.js farm you can explore — click inside the fence to move
         the cow, feed and pet it, open the barn door, and switch to night mode.
@@ -177,11 +287,15 @@
       </div>
     </section>
 
-    <!-- Skills -->
+    <!-- =========================================================
+         SECTION 5 — SKILLS
+         Each <li> becomes one rounded "pill". Add, remove or reorder freely.
+         Tip: list skills your projects actually show off.
+    ========================================================== -->
     <section class="section" id="skills" aria-labelledby="skills-title">
       <h2 id="skills-title">Skills</h2>
+      <!-- EDIT: one <li> per skill. Write "&amp;" for an ampersand (&). -->
       <ul class="skills">
-        <!-- Replace these placeholder skills with your own -->
         <li>HTML &amp; CSS</li>
         <li>JavaScript</li>
         <li>Business Analytics</li>
@@ -191,15 +305,20 @@
       </ul>
     </section>
 
-    <!-- Contact -->
+    <!-- =========================================================
+         SECTION 6 — CONTACT
+         To add another link (e.g. a résumé PDF), copy one <li> line.
+         For a file in this repo use a relative path like
+         href="assets/resume.pdf".
+    ========================================================== -->
     <section class="section contact" id="contact" aria-labelledby="contact-title">
       <h2 id="contact-title">Contact</h2>
       <ul class="contact-links">
-        <!-- Replace with your public contact email -->
+        <!-- EDIT: public email (change it in both the href and the visible text) -->
         <li><a href="mailto:khashamaris@protonmail.com">khashamaris@protonmail.com</a></li>
-        <!-- Replace with your real GitHub URL -->
+        <!-- EDIT: GitHub profile URL -->
         <li><a href="https://github.com/KhashaMaris" target="_blank" rel="noopener noreferrer">GitHub</a></li>
-        <!-- Replace with your real LinkedIn URL -->
+        <!-- EDIT: LinkedIn profile URL -->
         <li><a href="https://www.linkedin.com/in/Khashayar-Maris" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
       </ul>
     </section>
@@ -208,14 +327,16 @@
 
   <!-- =========================================================
        FOOTER
+       The year is filled in automatically by script.js.
   ========================================================== -->
   <footer class="site-footer">
+    <!-- EDIT: name in the copyright line -->
     <p>&copy; <span id="year"></span> Khasha Maris. All rights reserved.</p>
   </footer>
 
   <!-- =========================================================
        SCRIPT
-       Minimal interactivity: mobile menu toggle and auto year.
+       Mobile menu toggle, "coming soon" links, and the footer year.
   ========================================================== -->
   <script src="assets/js/script.js"></script>
 </body>
