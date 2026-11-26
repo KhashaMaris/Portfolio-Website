@@ -209,14 +209,30 @@
     trim.position.y = 3.75;
     barn.add(trim);
 
-    // front door (wooden, opens inward)
+    // dark doorway (visible when the door swings open)
+    const doorway = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.2, 3.2),
+      new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 1 })
+    );
+    doorway.position.set(0, 1.6, 2.21);
+    barn.add(doorway);
+
+    // fixed door frame (two posts + lintel) so the opening stays visible
+    for (const fx of [-1.18, 1.18]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.15, 3.35, 0.25), matWoodD);
+      post.position.set(fx, 1.675, 2.25);
+      barn.add(post);
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.15, 0.25), matWoodD);
+    lintel.position.set(0, 3.275, 2.25);
+    barn.add(lintel);
+
+    // front door (wooden, swings outward)
     const doorGroup = new THREE.Group();
     const door = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.2, 0.2), matWood);
     door.position.y = 1.6;
     door.castShadow = true;
-    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.5, 3.5, 0.25), matWoodD);
-    doorFrame.position.y = 1.75;
-    doorGroup.add(door, doorFrame);
+    doorGroup.add(door);
     // little round windows
     const winMat = new THREE.MeshStandardMaterial({ color: 0xcfe8ff, roughness: 0.2, metalness: 0.1 });
     for (const sx of [-0.55, 0.55]) {
@@ -561,7 +577,6 @@
       cowState.feeding = feeding;
       cowState.targetType = feeding ? 'feed' : 'click';
       cowState.roamDelay = 0;
-      document.getElementById('btn-moo').classList.remove('on');
     }
 
     function chooseRoamTarget() {
@@ -701,9 +716,24 @@
       canvas.style.cursor = 'grab';
     });
 
+    // Only treat it as a click if the pointer barely moved; otherwise it was
+    // a drag to orbit the camera and the cow should stay put.
+    const CLICK_TOLERANCE = 5; // px
+    let downPos = null;
+
     canvas.addEventListener('pointerdown', (e) => {
-      const obj = pick(e);
+      downPos = { x: e.clientX, y: e.clientY };
       canvas.style.cursor = 'grabbing';
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      canvas.style.cursor = hovered ? 'pointer' : 'grab';
+      if (!downPos) return;
+      const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+      downPos = null;
+      if (moved > CLICK_TOLERANCE) return;
+
+      const obj = pick(e);
       if (obj === bales) {
         moveCowTo(feedTarget, true);
       } else if (obj === doorHingeWrapper) {
@@ -721,7 +751,52 @@
     });
 
     const btnMoo = document.getElementById('btn-moo');
+    // Synthesised moo (no audio file needed): a low sawtooth that rises then
+    // sags in pitch, with a little vibrato, through a low-pass filter.
+    let audioCtx = null;
+    function playMoo() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioCtx = audioCtx || new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const dur = 1.1;
+
+      const osc = audioCtx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(105, now);
+      osc.frequency.linearRampToValueAtTime(140, now + 0.25);
+      osc.frequency.linearRampToValueAtTime(95, now + dur);
+
+      const vibrato = audioCtx.createOscillator();
+      const vibratoGain = audioCtx.createGain();
+      vibrato.frequency.value = 5.5;
+      vibratoGain.gain.value = 3;
+      vibrato.connect(vibratoGain).connect(osc.frequency);
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(500, now);
+      filter.frequency.linearRampToValueAtTime(900, now + 0.3);
+      filter.frequency.linearRampToValueAtTime(400, now + dur);
+      filter.Q.value = 4;
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.35, now + 0.12);
+      gain.gain.setValueAtTime(0.35, now + dur - 0.35);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      osc.connect(filter).connect(gain).connect(audioCtx.destination);
+      osc.start(now);
+      vibrato.start(now);
+      osc.stop(now + dur);
+      vibrato.stop(now + dur);
+    }
+
     btnMoo.addEventListener('click', () => {
+      playMoo();
       btnMoo.classList.add('on');
       setTimeout(() => btnMoo.classList.remove('on'), 900);
       cowState.happy = Math.max(cowState.happy, 0.6);
@@ -839,7 +914,7 @@
       tailPivot.rotation.y = Math.sin(t * 2) * 0.15;
 
       // barn door physics (swing the door open around its right hinge)
-      const target = doorOpen ? -1.4 : 0; // radians
+      const target = doorOpen ? 1.4 : 0; // radians (positive = outward)
       doorVel += (target - doorHingeWrapper.rotation.y) * 2.2 * dt;
       doorVel *= 0.9;
       doorHingeWrapper.rotation.y += doorVel * dt * 3;

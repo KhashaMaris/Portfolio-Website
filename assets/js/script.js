@@ -30,6 +30,12 @@
     });
   }
 
+  // Placeholder links (href="#") show "coming soon" — don't let them jump to the top.
+  document.addEventListener("click", (event) => {
+    const link = event.target instanceof Element && event.target.closest('a[href="#"]');
+    if (link) event.preventDefault();
+  });
+
   const yearEl = document.getElementById("year");
   if (yearEl) {
     yearEl.textContent = new Date().getFullYear();

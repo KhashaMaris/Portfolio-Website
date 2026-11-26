@@ -14,7 +14,7 @@
   --text-muted:  #9aa3b2;
   --border:      #232836;
   --border-soft: #1c212c;
-  --max-width:   10200px;
+  --max-width:   1020px;
   --radius:      16px;
   --focus:       #ffffff;
   --shadow:      0 20px 60px -12px rgba(0, 0, 0, 0.55);
@@ -154,18 +154,24 @@ main {
   margin-inline: auto;
   background-color: var(--text);
   position: relative;
+  transition: background-color 0.2s ease;
 }
-.nav-toggle[aria-expanded="true"] span::before,
-.nav-toggle[aria-expanded="true"] span::after {
+/* Three bars when closed, an X when open */
+.nav-toggle span::before,
+.nav-toggle span::after {
   content: "";
   position: absolute;
   left: 0;
   width: 20px;
   height: 2px;
   background-color: var(--text);
+  transition: transform 0.2s ease;
 }
-.nav-toggle[aria-expanded="true"] span::before { top: -7px; }
-.nav-toggle[aria-expanded="true"] span::after  { top: 7px; }
+.nav-toggle span::before { transform: translateY(-7px); }
+.nav-toggle span::after  { transform: translateY(7px); }
+.nav-toggle[aria-expanded="true"] span { background-color: transparent; }
+.nav-toggle[aria-expanded="true"] span::before { transform: rotate(45deg); }
+.nav-toggle[aria-expanded="true"] span::after  { transform: rotate(-45deg); }
 
 /* ============================================================
    BUTTONS
@@ -273,6 +279,20 @@ h2 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
+}
+
+/* Tablet: two columns */
+@media (max-width: 860px) {
+  .project-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Mobile: single column, keeps the same card width as the centered layout */
+@media (max-width: 620px) {
+  .project-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .card {
@@ -389,9 +409,11 @@ a[href="#"]::after {
 
   .nav-list {
     position: absolute;
-    top: 69px;
-    left: 24px;
-    right: 24px;
+    top: 100%;
+    left: 50%;
+    width: 100%;
+    max-width: var(--max-width);
+    transform: translateX(-50%);
     flex-direction: column;
     gap: 4px;
     background-color: var(--bg-soft);
